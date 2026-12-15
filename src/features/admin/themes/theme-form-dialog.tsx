@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { DialogActions } from "@/components/feedback/dialog-actions";
 import {
@@ -40,14 +40,20 @@ export function ThemeFormDialog({
   const [saving, setSaving] = useState(false);
   const [rootError, setRootError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    setName(theme?.name ?? "");
-    setSlug(theme?.slug ?? "");
-    setSortOrder(theme?.sortOrder ?? 100);
-    setCoverUrl(theme?.coverUrl ?? null);
-    setRootError(null);
-  }, [open, theme]);
+  // Reset the fields whenever the dialog opens for a (different) theme.
+  // Adjusting state during render avoids a setState-in-effect cascade.
+  const formKey = open ? (theme?.id ?? "new") : null;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  if (formKey !== loadedKey) {
+    setLoadedKey(formKey);
+    if (formKey !== null) {
+      setName(theme?.name ?? "");
+      setSlug(theme?.slug ?? "");
+      setSortOrder(theme?.sortOrder ?? 100);
+      setCoverUrl(theme?.coverUrl ?? null);
+      setRootError(null);
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

@@ -16,6 +16,10 @@ import { cn } from "@/lib/utils";
 import { getEligibilityConfig, getMatches } from "./api";
 import { EditEligibilityDialog } from "./edit-eligibility-dialog";
 import { EligibilityCards } from "./eligibility-cards";
+import { EditTimerDialog } from "./edit-timer-dialog";
+import { getTimerConfig } from "./timer-api";
+import { TimerConfigCard } from "./timer-config-card";
+import type { AgeGroup } from "./timer-model";
 import {
   formatMatchDate,
   formatModeLabel,
@@ -51,6 +55,9 @@ export function GameShowList() {
   const perPage = 10;
 
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingTimerGroup, setEditingTimerGroup] = useState<AgeGroup | null>(
+    null,
+  );
 
   useEffect(() => {
     if (session.status !== "loading" && session.user?.role !== "ADMIN") {
@@ -62,6 +69,14 @@ export function GameShowList() {
     queryKey: ["admin-game-eligibility"],
     queryFn: getEligibilityConfig,
   });
+
+  const timersQuery = useQuery({
+    queryKey: ["admin-game-timers"],
+    queryFn: getTimerConfig,
+  });
+  const editingTimerItem = timersQuery.data?.find(
+    (item) => item.ageGroup === editingTimerGroup,
+  );
 
   const matchesQuery = useQuery({
     queryKey: ["admin-game-matches", modeParam, phaseParam, page, search],
@@ -274,6 +289,23 @@ export function GameShowList() {
         />
       ) : null}
 
+      {/* Game Timers Section (D71) */}
+      {timersQuery.isLoading ? (
+        <div className="rounded-2xl border bg-card p-6 shadow-xs space-y-4">
+          <TableRowSkeleton columns={4} />
+        </div>
+      ) : timersQuery.isError ? (
+        <ErrorState
+          message="Could not load game timers."
+          onRetry={() => void timersQuery.refetch()}
+        />
+      ) : timersQuery.data ? (
+        <TimerConfigCard
+          items={timersQuery.data}
+          onEdit={setEditingTimerGroup}
+        />
+      ) : null}
+
       {/* Match History Section */}
       <div className="space-y-4">
         <div className="flex flex-col gap-1">
@@ -374,6 +406,20 @@ export function GameShowList() {
           config={eligibilityQuery.data}
           onSaved={() => {
             void eligibilityQuery.refetch();
+          }}
+        />
+      )}
+
+      {/* Edit Game Timers Dialog (D71) */}
+      {editingTimerItem && (
+        <EditTimerDialog
+          open={editingTimerGroup !== null}
+          onOpenChange={(open) => {
+            if (!open) setEditingTimerGroup(null);
+          }}
+          item={editingTimerItem}
+          onSaved={() => {
+            void timersQuery.refetch();
           }}
         />
       )}
